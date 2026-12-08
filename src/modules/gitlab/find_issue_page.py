@@ -10,7 +10,7 @@ def get_gitlab_issue_info(driver, wait, project, new_issue_url, issue_link_list)
 
     Hàm này sẽ:
     - Đợi trang load xong container chứa danh sách issue.
-    - Kiểm tra nếu xuất hiện thông báo "Sorry, your filter produced no results" thì kết thúc và không thu thập issue nào.
+    - Kiểm tra empty state của GitLab và kết thúc nếu không có issue nào.
     - Nếu không có thông báo trên, sẽ lấy danh sách các issue hiện có và thêm vào issue_link_list.
 
     Tham số:
@@ -33,20 +33,20 @@ def get_gitlab_issue_info(driver, wait, project, new_issue_url, issue_link_list)
         ))
         write_log("  ✓ Issue list container loaded successfully")
         
-        # Step 2: Check for "No results" message
+        # Step 2: Check for the GitLab empty state
         write_log("  [Step 2] Checking for 'no results' message...")
         try:
-          no_result_label = wait.until(expected_conditions.presence_of_element_located(
-            (By.XPATH, "//h1[contains(text(),'Sorry, your filter produced no results')]")
-          ))
+            no_result_state = wait.until(expected_conditions.presence_of_element_located(
+                (By.CSS_SELECTOR, "[data-testid='gl-empty-state-content']")
+            ))
 
-          if no_result_label:
-            write_log("  ⚠ No new issues found - filter produced no results")
-            write_log(f"  Project '{project}' has no matching issues at this time")
-            return
-          
+            if no_result_state:
+                write_log("  ⚠ No new issues found - GitLab displayed its empty state")
+                write_log(f"  Project '{project}' has no matching issues at this time")
+                return
+
         except TimeoutException:
-          write_log("  ✓ Issues exist - proceeding to extract information")
+            write_log("  ✓ Issues exist - proceeding to extract information")
         
         # Step 3: Extract issue information
         write_log("  [Step 3] Extracting issue information...")

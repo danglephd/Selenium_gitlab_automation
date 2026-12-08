@@ -35,24 +35,49 @@ def oncreate_testcase_update_issue_update_db(TEST_ISSUE_TEMP, TEST_ISSUE_DESC_TE
                 By.XPATH,
                 "//section[@data-testid='work-item-labels']//button[@data-testid='edit-button']"
             ).click()
-            elem = wait.until(expected_conditions.element_to_be_clickable((By.XPATH, "//input[@aria-label='Search']")))
-            elem_find_label = driver.find_element(By.XPATH, "//input[@aria-label='Search']")
-            elem_find_label.click()
+            label_search = wait.until(
+                expected_conditions.element_to_be_clickable(
+                    (By.XPATH, "//input[@aria-label='Search']")
+                )
+            )
+            label_search.click()
 
             write_log(f"       Adding 'Test case' label")
 
-            # Add 'type:Test' label
-            elem_find_label.send_keys(label_name)
-            # elem_testcase = wait.until(expected_conditions.element_to_be_clickable((By.XPATH, "//button[@class='dropdown-item is-focused']")))
+            # Add 'Test case' label
+            write_log(f"       [LABEL DEBUG] Search for target label: {label_name!r}")
+            label_search.clear()
+            label_search.send_keys(label_name)
+            time.sleep(1)
+
+            write_log(f"       [LABEL DEBUG] Search input value: {label_search.get_attribute('value')!r}")
+            all_label_options = driver.find_elements(By.XPATH, "//li[@role='option']")
+            write_log(f"       [LABEL DEBUG] Rendered option count for {label_name!r}: {len(all_label_options)}")
+            for option_index, option in enumerate(all_label_options, 1):
+                try:
+                    write_log(
+                        f"       [LABEL DEBUG] Option {option_index}: text={option.text!r}, "
+                        f"id={option.get_attribute('id')!r}, data-testid={option.get_attribute('data-testid')!r}, "
+                        f"class={option.get_attribute('class')!r}, aria-selected={option.get_attribute('aria-selected')!r}"
+                    )
+                except Exception as option_error:
+                    write_log(f"       [LABEL DEBUG] Option {option_index} unreadable: {type(option_error).__name__} – {option_error}")
+
+            exact_text_xpath = f"//li[@role='option'][.//div[normalize-space(.)='{label_name}']]"
+            exact_candidates = driver.find_elements(By.XPATH, exact_text_xpath)
+            write_log(f"       [LABEL DEBUG] Exact text candidates for {label_name!r}: {len(exact_candidates)}")
+
             label_item = wait.until(
                 expected_conditions.element_to_be_clickable(
-                    (
-                        By.XPATH,
-                        f"//li[@role='option'][contains(., '{label_name}')]"
-                    )
+                    (By.XPATH, exact_text_xpath)
                 )
             )
-            label_item.click()  # Click to add label
+            write_log(
+                f"       [LABEL DEBUG] Found clickable exact label: text={label_item.text!r}, "
+                f"id={label_item.get_attribute('id')!r}, data-testid={label_item.get_attribute('data-testid')!r}"
+            )
+            label_item.click()
+            write_log(f"       [LABEL DEBUG] Clicked exact label: {label_name!r}")
 
             time.sleep(1)
 
@@ -60,7 +85,13 @@ def oncreate_testcase_update_issue_update_db(TEST_ISSUE_TEMP, TEST_ISSUE_DESC_TE
             write_log(f"       Removing 'Need to test' label")
 
             # Remove label 'Need to test'
-            elem_find_label.send_keys(label_need_to_test)
+            label_search = wait.until(
+                expected_conditions.element_to_be_clickable(
+                    (By.XPATH, "//input[@aria-label='Search']")
+                )
+            )
+            label_search.clear()
+            label_search.send_keys(label_need_to_test)
             # elem_testcase = wait.until(expected_conditions.element_to_be_clickable((By.XPATH, "//button[@class='dropdown-item is-focused']")))
             label_need_to_test_item = wait.until(
                 expected_conditions.element_to_be_clickable(
